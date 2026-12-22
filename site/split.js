@@ -27,6 +27,9 @@ export function shares(cents, weights) {
   return out;
 }
 
+// People added after this expense have no weight in it.
+const itemShares = (people, item) => shares(item.cents, people.map((_, i) => item.weights[i] ?? 0));
+
 /**
  * @param {string[]} people
  * @param {{ what: string, cents: number, by: number, weights: number[] }[]} items weights: one per person, 0 = not included
@@ -36,9 +39,29 @@ export function balances(people, items) {
   const net = people.map(() => 0);
   for (const it of items) {
     net[it.by] += it.cents;
-    shares(it.cents, people.map((_, i) => it.weights[i] ?? 0)).forEach((c, i) => (net[i] -= c));
+    itemShares(people, it).forEach((c, i) => (net[i] -= c));
   }
   return net;
+}
+
+function csvText(text) {
+  // CSV quoting alone doesn't stop spreadsheets from treating text as a formula.
+  if (/^\s*[=+@-]|^[\t\r\n]/.test(text)) text = "'" + text;
+  return '"' + text.replaceAll('"', '""') + '"';
+}
+
+function csvAmount(cents) {
+  const digits = String(cents).padStart(3, '0');
+  return digits.slice(0, -2) + '.' + digits.slice(-2);
+}
+
+export function expensesCsv({ people, items, currency }) {
+  const rows = [['Expense', 'Paid by', 'Currency', 'Amount', ...people.map(csvText)].join(',')];
+  for (const item of items) {
+    const parts = itemShares(people, item);
+    rows.push([csvText(item.what), csvText(people[item.by]), csvText(currency), csvAmount(item.cents), ...parts.map(csvAmount)].join(','));
+  }
+  return rows.join('\r\n') + '\r\n';
 }
 
 /** Payments that settle everything: at most (people - 1), matching equal debts first. */

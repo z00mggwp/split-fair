@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { balances, decodeGroup, encodeGroup, settle, shares, toCents } from '../site/split.js';
+import { balances, decodeGroup, encodeGroup, expensesCsv, settle, shares, toCents } from '../site/split.js';
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 
@@ -14,6 +14,40 @@ test('shares always add up to the cent', () => {
   assert.deepEqual(shares(100, [1, 0, 3]), [25, 0, 75]);
   assert.throws(() => shares(100, [0, 0]), /at least one/);
   for (let i = 1; i < 500; i++) assert.equal(sum(shares(i * 7, [1, 2.5, 0, 3, 1])), i * 7);
+});
+
+test('CSV uses the same cent allocation for equal, weighted and late participants', () => {
+  const people = ['Ada', 'Ben', 'Cem', 'Dee'];
+  const items = [
+    { what: 'Snacks', cents: 100, by: 1, weights: [1, 1, 1] },
+    { what: 'Taxi', cents: 1250, by: 3, weights: [1, 0, 0, 3] },
+  ];
+  assert.equal(expensesCsv({ people, items, currency: 'EUR' }), [
+    'Expense,Paid by,Currency,Amount,"Ada","Ben","Cem","Dee"',
+    '"Snacks","Ben","EUR",1.00,0.34,0.33,0.33,0.00',
+    '"Taxi","Dee","EUR",12.50,3.13,0.00,0.00,9.37',
+    '',
+  ].join('\r\n'));
+});
+
+test('CSV quotes multiline text and keeps formula-like labels as text', () => {
+  const people = ['@Ada', 'Zoë "Z"'];
+  const items = [
+    { what: 'Bread, "tea"\nand jam', cents: 7, by: 1, weights: [1, 1] },
+    { what: ' =Lunch', cents: 1, by: 0, weights: [1, 0] },
+  ];
+  assert.equal(expensesCsv({ people, items, currency: '+test' }), [
+    `Expense,Paid by,Currency,Amount,"'@Ada","Zoë ""Z"""`,
+    `"Bread, ""tea""\nand jam","Zoë ""Z""","'+test",0.07,0.04,0.03`,
+    `"' =Lunch","'@Ada","'+test",0.01,0.01,0.00`,
+    '',
+  ].join('\r\n'));
+});
+
+test('CSV preserves the last cent even for large amounts', () => {
+  const items = [{ what: 'Total', cents: Number.MAX_SAFE_INTEGER, by: 0, weights: [1] }];
+  const csv = expensesCsv({ people: ['Ada'], items, currency: '' });
+  assert.ok(csv.endsWith(',90071992547409.91,90071992547409.91\r\n'));
 });
 
 test('settling clears every debt with few payments', () => {

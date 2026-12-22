@@ -9,6 +9,7 @@
 - Add people and expenses, get a short list of payments that settles everything
 - Equal or unequal shares: leave someone out, or count a couple twice
 - Never off by a cent: amounts are whole cents and leftovers are handed out one by one
+- **Download expenses (CSV)** saves one row per expense with the payer, currency, total and each person's share
 - Reads `1,234.50` and `1.234,50`
 - Share the group as a link. The data is inside the link, after the `#`, which browsers do not send to the server
 - Saved in your browser

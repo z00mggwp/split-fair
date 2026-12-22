@@ -1,4 +1,4 @@
-import { balances, decodeGroup, encodeGroup, settle, toCents } from './split.js';
+import { balances, decodeGroup, encodeGroup, expensesCsv, settle, toCents } from './split.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -66,6 +66,7 @@ function render() {
   );
   const pays = settle(balances(group.people, group.items));
   $('result').hidden = !group.items.length;
+  $('csv').disabled = !group.items.length;
   $('total').textContent = `Total spent: ${money(group.items.reduce((a, i) => a + i.cents, 0))}`;
   $('pays').replaceChildren(
     ...(pays.length ? pays.map((p) => el('li', {}, el('strong', { textContent: group.people[p.from] }), ' pays ', el('strong', { textContent: group.people[p.to] }), el('b', { textContent: money(p.cents) }))) : [el('li', { textContent: 'Everyone is even.' })]),
@@ -108,6 +109,12 @@ $('share').onclick = async () => {
     prompt('Copy this link:', link);
   }
   setTimeout(() => ($('share').textContent = 'Copy link for the group'), 2000);
+};
+$('csv').onclick = () => {
+  const blob = new Blob(['\uFEFF', expensesCsv(group)], { type: 'text/csv;charset=utf-8' });
+  const href = URL.createObjectURL(blob);
+  el('a', { href, download: 'expenses.csv' }).click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
 };
 $('reset').onclick = () => {
   if (!confirm('Delete this group from this browser?')) return;
