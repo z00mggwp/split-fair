@@ -1,3 +1,5 @@
+> **Note:** This project is no longer actively developed. The code and releases stay available.
+
 # split-fair
 
 [![CI](https://github.com/z00mggwp/split-fair/actions/workflows/ci.yml/badge.svg)](https://github.com/z00mggwp/split-fair/actions/workflows/ci.yml)
